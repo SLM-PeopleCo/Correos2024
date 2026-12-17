@@ -305,56 +305,33 @@
 
   .body-text { font-size: 14px; color: #1f1f1f; padding-bottom: 24px; max-width: 900px; }
 
-  /* ===== CHIP DE ADJUNTO PDF ===== */
+  /* ===== CHIP DE ADJUNTO PDF (Compatible con html2canvas) ===== */
   .attachment-wrapper {
     display: none;
     padding: 4px 0 28px 0;
   }
   .pdf-chip {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 10px;
-    width: 268px; /* Ancho fijo idéntico a la imagen */
+    width: 268px;
     height: 40px;
     padding: 0 12px 0 10px;
-    background: #f8f9fa;
+    background-color: #f8f9fa;
     border: 1px solid #dadce0;
     border-radius: 8px;
   }
-  .pdf-badge {
+  .pdf-badge-svg {
     width: 22px;
     height: 22px;
-    background: #ea4335;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
+    display: block;
   }
-  .pdf-badge span {
-    color: #ffffff;
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    line-height: 1;
-    font-family: Roboto, Arial, sans-serif;
-  }
-  .pdf-filename-container {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    flex: 1;
+  .pdf-filename-text {
     font-size: 13px;
     color: #5f6368;
     font-weight: 400;
-  }
-  .pdf-filename-base {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .pdf-filename-ext {
-    flex-shrink: 0;
+    line-height: 1.2;
     white-space: nowrap;
   }
 
@@ -535,13 +512,14 @@
                   <p>Saludos cordiales.</p>
                 </div>
 
-                <!-- Bloque de Archivo PDF Adjunto (Estilo Chip) -->
+                <!-- Bloque de Archivo PDF Adjunto (Estilo Chip Compatible con html2canvas) -->
                 <div class="attachment-wrapper" id="attachment-wrapper">
                   <div class="pdf-chip">
-                    <div class="pdf-badge"><span>PDF</span></div>
-                    <div class="pdf-filename-container">
-                      <span class="pdf-filename-base" id="pdf-filename-base"></span><span class="pdf-filename-ext">.pdf</span>
-                    </div>
+                    <svg class="pdf-badge-svg" width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+                      <rect width="22" height="22" rx="4" fill="#ea4335"/>
+                      <text x="11" y="14" fill="#ffffff" font-size="8.5" font-weight="700" font-family="Arial, sans-serif" text-anchor="middle">PDF</text>
+                    </svg>
+                    <span class="pdf-filename-text" id="pdf-filename-full"></span>
                   </div>
                 </div>
               </div>
@@ -589,7 +567,7 @@
     const previewInitials = document.getElementById('preview-initials');
     const previewClip = document.getElementById('preview-clip');
     const attachmentWrapper = document.getElementById('attachment-wrapper');
-    const pdfFilenameBase = document.getElementById('pdf-filename-base');
+    const pdfFilenameFull = document.getElementById('pdf-filename-full');
     
     const timeWarning = document.getElementById('time-warning');
     const downloadBtn = document.getElementById('download-btn');
@@ -601,15 +579,35 @@
     function formatearNombrePdf(asunto) {
       let limpio = asunto
         .trim()
-        .replace(/[\/\\:*?"<>|]+/g, '') // Elimina caracteres no válidos de archivo (ej. //)
+        .replace(/[\/\\:*?"<>|]+/g, '') // Elimina caracteres no válidos de archivo
         .replace(/\s+/g, '_');          // Reemplaza espacios por guiones bajos (_)
 
       return limpio || 'Documento';
     }
 
+    const measureCanvas = document.createElement('canvas');
+    const measureCtx = measureCanvas.getContext('2d');
+
+    function ajustarTextoChip(nombreBase, maxWidthPx = 205) {
+      measureCtx.font = "400 13px 'Google Sans', Roboto, Arial, sans-serif";
+      const ext = '.pdf';
+      const completo = nombreBase + ext;
+
+      if (measureCtx.measureText(completo).width <= maxWidthPx) {
+        return completo;
+      }
+
+      const sufijo = '...' + ext;
+      let recortado = nombreBase;
+      while (recortado.length > 0 && measureCtx.measureText(recortado + sufijo).width > maxWidthPx) {
+        recortado = recortado.slice(0, -1);
+      }
+      return recortado + sufijo;
+    }
+
     function actualizarEstadoPdf() {
       const nombreFormateado = formatearNombrePdf(inputSubject.value);
-      pdfFilenameBase.textContent = nombreFormateado;
+      pdfFilenameFull.textContent = ajustarTextoChip(nombreFormateado);
 
       if (inputHasPdf.checked) {
         attachmentWrapper.style.display = 'block';
